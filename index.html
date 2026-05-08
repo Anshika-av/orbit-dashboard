@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ORBIT — ISS & News Intelligence Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">ORBIT</div>
+  <div class="nav-right">
+    <div class="live-badge"><span class="live-dot"></span>LIVE</div>
+    <button class="theme-btn" onclick="toggleTheme()">☀️ Light</button>
+  </div>
+</nav>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="container">
+
+  <div class="section-title">🛰 <span>ISS</span> Live Tracker</div>
+
+  <div class="grid-4" style="margin-bottom:20px" id="issStats">
+    <div class="stat-card">
+      <div class="stat-label">Latitude</div>
+      <div class="stat-value coord-display" id="statLat">--°</div>
+      <div class="stat-sub">Current position</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Longitude</div>
+      <div class="stat-value coord-display" id="statLon">--°</div>
+      <div class="stat-sub">Current position</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Speed</div>
+      <div class="stat-value" id="statSpeed" style="color:var(--accent)">-- km/h</div>
+      <div class="stat-sub">Orbital velocity</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Location</div>
+      <div class="stat-value" id="statLoc" style="font-size:14px;padding-top:4px">Loading...</div>
+      <div class="stat-sub" id="statTrack">Tracked: 0 pts</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <span class="card-title">Live Map</span>
+        <button class="btn btn-sm" onclick="refreshISS()">🔄 Refresh</button>
+      </div>
+      <div id="iss-map"></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">People in Space</span>
+          <span class="live-badge" style="font-size:11px"><span class="live-dot"></span>NOW</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:20px;margin-bottom:14px">
+          <div>
+            <div class="big-number" id="peopleCount">?</div>
+            <div style="font-size:13px;color:var(--text2);margin-top:4px">astronauts in orbit</div>
+          </div>
+          <div style="font-size:48px">🚀</div>
+        </div>
+        <div id="astronautList" style="display:flex;flex-wrap:wrap;gap:2px"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Speed History (km/h)</span>
+        </div>
+        <div class="chart-wrap" style="height:180px">
+          <canvas id="speedChart" role="img" aria-label="ISS speed over time">ISS speed chart loading...</canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">📰 <span>News</span> Dashboard</div>
+
+  <div class="news-controls">
+    <input type="text" class="search-input" id="newsSearch" placeholder="🔍 Search articles..." oninput="filterNews()"/>
+    <select class="sort-select" id="newsSort" onchange="filterNews()">
+      <option value="date">Sort by Date</option>
+      <option value="source">Sort by Source</option>
+    </select>
+    <button class="btn" onclick="refreshNews()">🔄 Refresh</button>
+  </div>
+
+  <div class="news-tabs" id="newsTabs">
+    <button class="tab active">Technology</button>
+    <button class="tab">Science</button>
+    <button class="tab">Business</button>
+    <button class="tab">Health</button>
+    <button class="tab">Entertainment</button>
+  </div>
+
+  <div id="newsGrid" class="news-grid"></div>
+
+  <div class="section-title">📊 <span>Analytics</span></div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><span class="card-title">ISS Speed Over Time</span></div>
+      <div class="chart-wrap">
+        <canvas id="speedChartBig" role="img" aria-label="ISS speed line chart over last 30 readings">Speed data loading...</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">News by Category</span></div>
+      <div id="newsLegend" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;font-size:12px;color:var(--text2)"></div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="newsChart" role="img" aria-label="News articles distribution by category">News chart loading...</canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>ORBIT Dashboard — ISS data from Open Notify API · News from NewsAPI · AI powered by Claude</footer>
+
+<button class="chat-fab" onclick="toggleChat()" id="chatFab" title="AI Assistant">🤖</button>
+
+<div class="chat-window hidden" id="chatWindow">
+  <div class="chat-header">
+    <div class="chat-header-title">🛸 ORBIT AI <span style="font-size:11px;font-weight:400;opacity:.8">Dashboard-only knowledge</span></div>
+    <div class="chat-header-actions">
+      <button class="chat-icon-btn" onclick="clearChat()" title="Clear chat">🗑</button>
+      <button class="chat-icon-btn" onclick="toggleChat()" title="Close">✕</button>
+    </div>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="chat-msg bot">👋 Hi! I'm ORBIT AI. I can answer questions about the ISS location, speed, and the news articles currently showing on this dashboard. What would you like to know?</div>
+  </div>
+  <div class="chat-input-area">
+    <textarea class="chat-input" id="chatInput" rows="1" placeholder="Ask about ISS or news..." onkeydown="handleChatKey(event)"></textarea>
+    <button class="chat-send" onclick="sendChat()">➤</button>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
